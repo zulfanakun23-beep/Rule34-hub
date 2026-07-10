@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rule34 Hub - Aggregator Gratis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    body { background: #0a0a0a; color: #ddd; font-family: system-ui, -apple-system, sans-serif; }
+    .thumbnail { 
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+      aspect-ratio: 16/9;
+    }
+    .thumbnail:hover { 
+      transform: scale(1.05); 
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+    }
+    .post-card {
+      background: #18181b;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #3f3f46;
+    }
+    .tag { 
+      background: #27272a; 
+      transition: all 0.2s;
+    }
+    .tag:hover { background: #ef4444; color: white; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; align-items: center; justify-content: center; }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+  <header class="bg-zinc-950 border-b border-red-600 sticky top-0 z-50">
+    <div class="max-w-screen-2xl mx-auto px-6 py-5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-red-600 rounded-xl flex items-center justify-center text-white font-bold text-2xl">R</div>
+        <h1 class="text-3xl font-bold tracking-tight">Rule34<span class="text-red-500">Hub</span></h1>
+      </div>
+      
+      <div class="flex-1 max-w-2xl mx-8">
+        <div class="relative">
+          <input id="searchInput" 
+                 type="text" 
+                 placeholder="Cari tag atau karakter (hinata, big_breasts, furry...)" 
+                 class="w-full bg-zinc-900 border border-zinc-700 focus:border-red-500 rounded-3xl px-8 py-4 text-lg outline-none">
+          <button onclick="performSearch()" class="absolute right-4 top-1/2 -translate-y-1/2 bg-red-600 hover:bg-red-700 px-8 py-2 rounded-3xl text-sm font-medium">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <button onclick="loadRandom()" 
+                class="flex items-center gap-2 px-6 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-3xl text-sm font-medium">
+          <i class="fas fa-dice"></i> Random
+        </button>
+        <button onclick="showFavorites()" 
+                class="flex items-center gap-2 px-6 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-3xl text-sm font-medium">
+          <i class="fas fa-heart text-red-500"></i> <span id="favCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-screen-2xl mx-auto px-6">
+    <!-- Popular Tags -->
+    <div class="flex flex-wrap gap-2 py-6 border-b border-zinc-800">
+      <span onclick="quickSearch('big_breasts')" class="tag cursor-pointer text-xs px-5 py-2.5 rounded-3xl">#big_breasts</span>
+      <span onclick="quickSearch('ass')" class="tag cursor-pointer text-xs px-5 py-2.5 rounded-3xl">#ass</span>
+      <span onclick="quickSearch('furry')" class="tag cursor-pointer text-xs px-5 py-2.5 rounded-3xl">#furry</span>
+      <span onclick="quickSearch('genshin')" class="tag cursor-pointer text-xs px-5 py-2.5 rounded-3xl">#genshin</span>
+      <span onclick="quickSearch('naruto')" class="tag cursor-pointer text-xs px-5 py-2.5 rounded-3xl">#naruto</span>
+      <span onclick="quickSearch('ahegao')" class="tag cursor-pointer text-xs px-5 py-2.5 rounded-3xl">#ahegao</span>
+    </div>
+
+    <div id="contentGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-6 py-8">
+      <!-- Dynamic content -->
+    </div>
+
+    <!-- Loading indicator -->
+    <div id="loading" class="hidden text-center py-12">
+      <div class="inline-flex items-center gap-3 text-red-500">
+        <div class="w-6 h-6 border-4 border-red-500 border-t-transparent rounded-full animate-spin"></div>
+        <span class="text-lg">Loading lebih banyak konten...</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="modal">
+    <div class="bg-zinc-900 max-w-4xl w-full mx-4 rounded-3xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center p-6 border-b border-zinc-700">
+        <h2 id="modalTitle" class="text-2xl font-semibold"></h2>
+        <button onclick="closeModal()" class="text-3xl text-zinc-400 hover:text-white">×</button>
+      </div>
+      <div class="flex-1 p-6 overflow-auto" id="modalContent">
+        <!-- Image/Video + tags -->
+      </div>
+      <div class="p-6 border-t border-zinc-700 flex gap-4">
+        <button onclick="toggleFavorite()" class="flex-1 py-4 bg-zinc-800 hover:bg-red-600 rounded-2xl flex items-center justify-center gap-3 text-lg">
+          <i class="fas fa-heart"></i> Tambah ke Favorit
+        </button>
+        <button onclick="closeModal()" class="flex-1 py-4 bg-zinc-800 hover:bg-zinc-700 rounded-2xl text-lg">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allPosts = [];
+    let currentPage = 1;
+    let isLoading = false;
+    let favorites = JSON.parse(localStorage.getItem('rule34Favorites') || '[]');
+    let currentPost = null;
+
+    // Sample data dengan auto category detection simulation
+    function generateSamplePosts(count) {
+      const tagsPool = ['big_breasts', 'ass', 'furry', 'ahegao', 'tentacles', 'blonde_hair', 'red_hair', 'catgirl', 'genshin_impact', 'naruto', 'one_piece'];
+      const titles = ['Hinata', 'Raiden Shogun', 'Furry Wolf', 'Ahegao Girl', 'Tentacle Monster', 'Yoruichi', 'Zero Two'];
+      
+      const posts = [];
+      for (let i = 0; i < count; i++) {
+        const tags = tagsPool.sort(() => 0.5 - Math.random()).slice(0, 4);
+        const title = titles[Math.floor(Math.random() * titles.length)];
+        
+        // Simulate auto category detection
+        let mainCategory = 'hentai';
+        if (tags.some(t => t.includes('breast') || t.includes('ass'))) mainCategory = 'big_breasts';
+        else if (tags.some(t => t.includes('furry'))) mainCategory = 'furry';
+        else if (tags.some(t => t.includes('tentacle'))) mainCategory = 'tentacles';
+        
+        posts.push({
+          id: Date.now() + i,
+          title: `${title} #${i}`,
+          mainCategory: mainCategory,
+          tags: tags,
+          url: `https://picsum.photos/id/${100 + (i % 50)}/800/600`,
+          type: Math.random() > 0.8 ? 'video' : 'image',
+          score: Math.floor(Math.random() * 5000) + 100
+        });
+      }
+      return posts;
+    }
+
+    function detectCategory(tags) {
+      const lowerTags = tags.map(t => t.toLowerCase());
+      if (lowerTags.some(t => ['big_breasts', 'breasts', 'huge_breasts'].includes(t))) return 'Big Breasts';
+      if (lowerTags.some(t => ['ass', 'big_ass'].includes(t))) return 'Big Ass';
+      if (lowerTags.some(t => t.includes('furry'))) return 'Furry';
+      if (lowerTags.some(t => t.includes('tentacle'))) return 'Tentacles';
+      if (lowerTags.some(t => t.includes('ahegao'))) return 'Ahegao';
+      return 'Hentai';
+    }
+
+    function createPostCard(post) {
+      const category = detectCategory(post.tags);
+      return `
+        <div onclick="openDetail(${post.id})" class="post-card cursor-pointer group">
+          <div class="relative">
+            <img src="${post.url}" class="thumbnail w-full object-cover" alt="${post.title}">
+            <div class="absolute top-3 right-3 bg-black/70 text-xs px-3 py-1 rounded-full flex items-center gap-1">
+              <i class="fas fa-${post.type === 'video' ? 'play' : 'image'}"></i>
+            </div>
+            <div class="absolute bottom-3 left-3 bg-black/70 text-[10px] px-2.5 py-0.5 rounded-full">${category}</div>
+          </div>
+          <div class="p-4">
+            <div class="font-medium text-base line-clamp-2 group-hover:text-red-400 transition-colors">${post.title}</div>
+            <div class="flex flex-wrap gap-1 mt-3">
+              ${post.tags.slice(0,3).map(tag => `
+                <span onclick="event.stopImmediatePropagation(); quickSearch('${tag}');" 
+                      class="tag text-[10px] px-3 py-1 rounded-3xl cursor-pointer">${tag}</span>
+              `).join('')}
+            </div>
+            <div class="text-xs text-zinc-500 mt-3 flex justify-between">
+              <span>${post.score} likes</span>
+              <span class="text-red-400">${post.mainCategory}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPosts(posts, append = false) {
+      const grid = document.getElementById('contentGrid');
+      if (!append) grid.innerHTML = '';
+      
+      const html = posts.map(post => createPostCard(post)).join('');
+      grid.insertAdjacentHTML('beforeend', html);
+    }
+
+    function loadMore() {
+      if (isLoading) return;
+      isLoading = true;
+      document.getElementById('loading').classList.remove('hidden');
+      
+      setTimeout(() => {
+        const newPosts = generateSamplePosts(12);
+        allPosts = [...allPosts, ...newPosts];
+        renderPosts(newPosts, true);
+        isLoading = false;
+        document.getElementById('loading').classList.add('hidden');
+      }, 800);
+    }
+
+    function openDetail(id) {
+      currentPost = allPosts.find(p => p.id === id);
+      if (!currentPost) return;
+      
+      document.getElementById('modalTitle').textContent = currentPost.title;
+      const category = detectCategory(currentPost.tags);
+      
+      let contentHTML = `
+        <div class="flex justify-center bg-black rounded-2xl overflow-hidden mb-6">
+          ${currentPost.type === 'video' ? 
+            `<video controls class="max-h-[65vh] w-auto"><source src="${currentPost.url.replace('picsum', 'picsum.photos/seed/video')}" type="video/mp4"></video>` : 
+            `<img src="${currentPost.url}" class="max-h-[65vh] w-auto object-contain">`
+          }
+        </div>
+        <div class="flex flex-wrap gap-2 mb-6">
+          ${currentPost.tags.map(tag => `<span class="tag px-5 py-2 rounded-3xl text-sm">${tag}</span>`).join('')}
+        </div>
+        <div class="bg-zinc-800 rounded-2xl p-5">
+          <p class="text-red-400 font-medium mb-2">Kategori Terdeteksi: ${category}</p>
+          <p class="text-zinc-400 text-sm">Score: ${currentPost.score}</p>
+        </div>
+      `;
+      
+      document.getElementById('modalContent').innerHTML = contentHTML;
+      document.getElementById('detailModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('detailModal').style.display = 'none';
+    }
+
+    function toggleFavorite() {
+      if (!currentPost) return;
+      const index = favorites.findIndex(f => f.id === currentPost.id);
+      if (index === -1) {
+        favorites.push(currentPost);
+        alert('Ditambahkan ke Favorit ❤️');
+      } else {
+        favorites.splice(index, 1);
+        alert('Dihapus dari Favorit');
+      }
+      localStorage.setItem('rule34Favorites', JSON.stringify(favorites));
+      updateFavCount();
+    }
+
+    function updateFavCount() {
+      document.getElementById('favCount').textContent = favorites.length;
+    }
+
+    function showFavorites() {
+      if (favorites.length === 0) {
+        alert('Belum ada favorit. Klik heart di post!');
+        return;
+      }
+      const grid = document.getElementById('contentGrid');
+      grid.innerHTML = '<h2 class="col-span-full text-2xl font-bold mb-6 text-center">Favorit Kamu</h2>';
+      renderPosts(favorites);
+    }
+
+    function quickSearch(tag) {
+      document.getElementById('searchInput').value = tag;
+      performSearch();
+    }
+
+    function performSearch() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      if (!query) {
+        renderPosts(allPosts.slice(0, 24));
+        return;
+      }
+      
+      const filtered = allPosts.filter(post => 
+        post.title.toLowerCase().includes(query) || 
+        post.tags.some(tag => tag.toLowerCase().includes(query))
+      );
+      
+      const grid = document.getElementById('contentGrid');
+      grid.innerHTML = filtered.length ? '' : '<p class="col-span-full text-center py-20 text-xl">Tidak ada hasil untuk "' + query + '"</p>';
+      renderPosts(filtered);
+    }
+
+    function loadRandom() {
+      const randomPost = allPosts[Math.floor(Math.random() * allPosts.length)];
+      if (randomPost) openDetail(randomPost.id);
+    }
+
+    // Infinite Scroll
+    window.addEventListener('scroll', () => {
+      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 800) {
+        loadMore();
+      }
+    });
+
+    // Initial load
+    window.onload = () => {
+      allPosts = generateSamplePosts(30);
+      renderPosts(allPosts.slice(0, 24));
+      updateFavCount();
+      
+      // Load more periodically for demo
+      setTimeout(() => loadMore(), 1500);
+    };
+  </script>
+</body>
+</html>
